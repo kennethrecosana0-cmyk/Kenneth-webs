@@ -1,0 +1,134 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+ <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>kenneth recos=</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--text:#e6eef6}
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#031029 0%, #062238 100%);display:flex;align-items:center;justify-content:center;padding:24px;color:var(--text)}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));width:340px;border-radius:12px;padding:18px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .display{height:56px;background:rgba(255,255,255,0.04);border-radius:8px;padding:10px 12px;font-size:20px;display:flex;align-items:center;justify-content:flex-end;overflow:hidden}
+    .kbd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+    button{height:52px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);color:var(--text);font-size:18px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.25)}
+    button.operator{background:rgba(6,182,212,0.12)}
+    button.equal{background:var(--accent);color:#042029;font-weight:700}
+    .info{font-size:13px;color:rgba(230,238,246,0.8);margin-top:8px;text-align:center}/* fullscreen video overlay */
+.video-overlay{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s ease}
+.video-overlay.show{opacity:1;pointer-events:auto;z-index:9999}
+video{width:100%;height:100%;object-fit:cover}
+
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="display" id="display">0</div>
+    <div class="kbd" id="keys">
+      <button data-val="7">7</button>
+      <button data-val="8">8</button>
+      <button data-val="9">9</button>
+      <button class="operator" data-val="/">÷</button><button data-val="4">4</button>
+  <button data-val="5">5</button>
+  <button data-val="6">6</button>
+  <button class="operator" data-val="*">×</button>
+
+  <button data-val="1">1</button>
+  <button data-val="2">2</button>
+  <button data-val="3">3</button>
+  <button class="operator" data-val="-">−</button>
+
+  <button data-val="0">0</button>
+  <button data-val=".">.</button>
+  <button id="clear">C</button>
+  <button class="operator" data-val="+">+</button>
+
+  <button id="back" style="grid-column:span 2">⌫</button>
+  <button id="percent">%</button>
+  <button class="equal" id="equal" style="grid-column:span 2">=</button>
+</div>
+
+  </div>  <!-- Fullscreen video overlay -->  <div class="video-overlay" id="videoOverlay">
+    <video id="resultVideo" autoplay muted playsinline>
+      <source src="j.mp4" type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+  </div>  <script>
+    const display = document.getElementById('display');
+    const keys = document.getElementById('keys');
+    const clearBtn = document.getElementById('clear');
+    const backBtn = document.getElementById('back');
+    const equalBtn = document.getElementById('equal');
+    const percentBtn = document.getElementById('percent');
+    const videoOverlay = document.getElementById('videoOverlay');
+    const resultVideo = document.getElementById('resultVideo');
+
+    let expr = '';
+
+    function refreshDisplay() {
+      display.textContent = expr || '0';
+    }
+
+    keys.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const val = btn.dataset.val;
+      if (val !== undefined) {
+        if (val === '.') {
+          const parts = expr.split(/[-+*/]/);
+          if (parts[parts.length-1].includes('.')) return;
+        }
+        expr += val;
+        refreshDisplay();
+      }
+    });
+
+    clearBtn.addEventListener('click', () => { expr = ''; refreshDisplay(); });
+    backBtn.addEventListener('click', () => { expr = expr.slice(0, -1); refreshDisplay(); });
+    percentBtn.addEventListener('click', () => {
+      try {
+        if (!expr) return;
+        const val = evaluateExpression(expr) / 100;
+        expr = String(val);
+        refreshDisplay();
+      } catch (err) {}
+    });
+
+    function evaluateExpression(s) {
+      if (!/^[0-9+\-*/.()\s%]+$/.test(s)) throw new Error('Invalid chars');
+      s = s.replace(/×/g,'*').replace(/÷/g,'/');
+      return Function('return (' + s + ')')();
+    }
+
+    equalBtn.addEventListener('click', () => {
+      if (!expr) return;
+      try {
+        const value = evaluateExpression(expr);
+        expr = String(value);
+        refreshDisplay();
+
+        // show fullscreen video automatically
+        videoOverlay.classList.add('show');
+        resultVideo.currentTime = 0;
+        resultVideo.muted = false;
+        resultVideo.play().catch(()=>{});
+
+        // hide after video ends
+        resultVideo.onended = () => {
+          videoOverlay.classList.remove('show');
+        };
+      } catch (err) {
+        display.textContent = 'Error';
+        expr = '';
+      }
+    });
+
+    window.addEventListener('keydown', (e)=>{
+      if ((/^[0-9+\-*/().]$/).test(e.key)) { expr += e.key; refreshDisplay(); }
+      else if (e.key === 'Enter') { equalBtn.click(); }
+      else if (e.key === 'Backspace') { backBtn.click(); }
+      else if (e.key.toLowerCase() === 'c') { clearBtn.click(); }
+    });
+  </script></body>
+</html>
